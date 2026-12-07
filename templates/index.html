@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Check a shipment</h1>
+{% for message in get_flashed_messages() %}<p>{{ message }}</p>{% endfor %}
+<p class="intro">Compare supplier quantities with the catalog and an independent receiving count.</p>
+<div class="panels">
+  <section class="panel">
+    <h2>Upload three CSV files</h2>
+    <form method="post" action="{{ url_for('upload') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf" value="{{ session.csrf }}">
+      {% for role, column in columns.items() %}
+      <div class="file-field">
+        <label for="{{ role }}">{{ role }}.csv</label>
+        <code id="{{ role }}-columns">sku,{{ column }}</code>
+        <input type="file" id="{{ role }}" name="{{ role }}" accept=".csv,text/csv" aria-describedby="{{ role }}-columns" required>
+      </div>
+      {% endfor %}
+      <p class="muted">4 MiB total request limit.</p>
+      <button type="submit">Review shipment</button>
+    </form>
+  </section>
+  <section class="panel">
+    <h2>Try a sample shipment</h2>
+    <p>Compare a carton conversion with a receiving shortage using synthetic data.</p>
+    {% include "demos.html" %}
+  </section>
+</div>
+{% endblock %}

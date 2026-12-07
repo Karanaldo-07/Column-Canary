@@ -1,0 +1,8 @@
+<div class="actions">
+  {% for scenario, name in samples.items() %}
+  <form method="post" action="{{ url_for('demo', scenario=scenario) }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <button class="secondary" type="submit">{{ name }} demo</button>
+  </form>
+  {% endfor %}
+</div>

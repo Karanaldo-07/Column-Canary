@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Check your submission</h1>
+<p>{{ message }}</p>
+<div class="actions">
+  <a href="{{ url_for('index') }}">Upload files</a>
+  <a href="{{ url_for('review') }}">Return to review</a>
+</div>
+{% endblock %}

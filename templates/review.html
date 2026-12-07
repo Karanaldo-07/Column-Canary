@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}{{ label }} · Column Canary{% endblock %}
+{% block content %}
+<div class="review-header">
+  <div><h1>{{ label }}</h1><p class="intro">Review shipment quantities by SKU.</p></div>
+  <a href="{{ url_for('index') }}">Upload a shipment</a>
+</div>
+<div class="table-wrap" tabindex="0" role="region" aria-label="Shipment evidence">
+  <table>
+    <thead><tr>
+      <th scope="col">SKU</th><th scope="col">Supplier quantity</th>
+      <th scope="col">Units per carton</th><th scope="col">Independent count</th>
+      <th scope="col">Status</th><th scope="col">Evidence and next action</th>
+    </tr></thead>
+    <tbody>
+      {% for row in results %}
+      {% set approved = row.sku in approvals %}
+      <tr>
+        <th scope="row">{{ row.sku }}</th>
+        <td class="number">{{ row.qty }}</td>
+        <td class="number">{{ row.pack if row.pack is not none else 'Missing' }}</td>
+        <td class="number">{{ row.counted if row.counted is not none else 'Missing' }}</td>
+        <td>
+          {% if approved %}<span class="badge matched">Conversion approved</span>
+          {% elif row.status == 'suggested' %}<span class="badge suggested">Conversion suggested</span>
+          {% elif row.status == 'matched' %}<span class="badge matched">Matched</span>
+          {% else %}<span class="badge unresolved">Unresolved</span>{% endif %}
+        </td>
+        <td>
+          <p>{{ row.reason }}</p>
+          {% if approved %}<p>Use {{ row.suggested_units }} units in the export.</p>
+          {% elif row.status == 'suggested' %}
+          <p id="conversion-{{ loop.index }}">Confirm the supplier reported cartons for this SKU before approving. An overdelivery can give the same count. If the unit is uncertain, leave the conversion pending.</p>
+          <form method="post" action="{{ url_for('approve') }}">
+            <input type="hidden" name="csrf" value="{{ session.csrf }}">
+            <input type="hidden" name="shipment_id" value="{{ shipment_id }}">
+            <input type="hidden" name="sku" value="{{ row.sku|sku_token }}">
+            <button type="submit" aria-label="Approve {{ row.suggested_units }} units for {{ row.sku }}" aria-describedby="conversion-{{ loop.index }}">Approve {{ row.suggested_units }} units</button>
+          </form>
+          {% elif row.status == 'unresolved' %}<p><strong>Manual review needed.</strong>
+            {% if row.pack is none or row.counted is none %}Find the missing SKU record and upload the three files together.
+            {% else %}Check the supplier paperwork and receiving count. If the discrepancy is genuine, keep this row unresolved and follow up with the supplier. Upload corrected files if you find a recording error.{% endif %}
+          </p>
+          {% else %}<p>Ready to export as {{ row.qty }} units.</p>{% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+<div class="export-bar">
+  {% if can_export %}
+    <p>Every row is ready to export.</p>
+  {% else %}
+    <p>Export is blocked until every row is matched or has an approved conversion.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('export') }}">
+    <input type="hidden" name="csrf" value="{{ session.csrf }}">
+    <input type="hidden" name="shipment_id" value="{{ shipment_id }}">
+    <button type="submit"{% if not can_export %} disabled{% endif %}>Export normalized CSV</button>
+  </form>
+</div>
+<section class="sample-switch"><h2>Try a sample shipment</h2><p>Opening a sample replaces this review and its approvals.</p>{% include "demos.html" %}</section>
+{% endblock %}
